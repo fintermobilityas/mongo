@@ -68,10 +68,11 @@ with the command above.
 
 ## Release discovery and package gate
 
-For an update request that does not name a version, check the tracked release
-line's official release notes first (currently [MongoDB 9.0](https://www.mongodb.com/docs/manual/release-notes/9.0/)).
-The newest patch listed there is the latest officially released target, even
-when the Enterprise apt feed has not caught up.
+For an update request that does not name a version, check the official release
+notes for the `$MongoAptChannel` line in `publish.ps1` on `main` and any newer
+GA line (`https://www.mongodb.com/docs/manual/release-notes/<major.minor>/`).
+The newest GA release listed there is the latest officially released target,
+even when the Enterprise apt feed has not caught up.
 
 Release discovery and package availability are separate facts: release notes
 establish what MongoDB has released, while the exact Enterprise apt package
@@ -97,8 +98,12 @@ The same steps for each kind of release.
 4. Commit `publish.ps1` and `image/Dockerfile` as `Update to mongodb X.Y.Z`
    and open a pull request into `main`. "Publish image" builds and checks the
    image as a dry run on the pull request; it must pass.
-5. Merge the pull request. The push to `main` starts "Publish image", which
-   builds, checks and publishes the tag from the merged commit.
+5. When the pull request passes all gates (green CI, current-head shared review
+   summary with `findings=0`, no unresolved feedback) and merge is authorized,
+   merge it and clean up the task worktree per
+   [Task cleanup](https://github.com/fintermobilityas/company/blob/main/AGENTS.md#task-cleanup).
+   The push to `main` starts "Publish image", which builds, checks and publishes
+   the tag from the merged commit.
 6. Read the manifest digest and provenance revision from that run and check
    them against the merge commit.
 7. Open a version-bump PR in `../youpark.no` (see below).
@@ -159,21 +164,16 @@ The MongoDB version and immutable image digest in youpark.no live in shared
 properties, Compose references, and a helper script. Update them together in
 one PR on a branch off `develop`.
 
-- `Directory.Build.props` → `<MongoDBVersion>` and `<MongoDBImageDigest>`.
-- `docker-compose.yml` → both
+- `../youpark.no/Directory.Build.props` → `<MongoDBVersion>` and `<MongoDBImageDigest>`.
+- `../youpark.no/docker-compose.yml` → both
   `image: ghcr.io/.../mongo-enterprise:X.Y.Z@sha256:<digest>` references.
-- `scripts/install-mongodb.sh` → bare-metal installer, supports channel
+- `../youpark.no/scripts/install-mongodb.sh` → bare-metal installer, supports channel
   selection (stable/development).
-- `scripts/verify-mongodb-image-pins.sh` → run it to verify the shared pins.
+- `../youpark.no/scripts/verify-mongodb-image-pins.sh` → run it to verify the shared pins.
 
-## Claude review
+## Self-review and PR review
 
-Claude reviews every pull request through `.github/workflows/claude-review.yml`, with at most 5 completed rounds per PR. Never request Copilot or another bot reviewer. This rule replaces the Copilot reviewer steps in the shared company procedure for this repository.
-
-- Round 1 runs automatically when a ready PR from a branch of this repository opens. A pull request from a fork gets a review only after a maintainer has examined its diff and added the `claude-review` label. Its summary comment ends with `<!-- claude-review head=<sha> findings=<n> -->` and covers only that head.
-- Fix or answer every finding on the same PR and push. Wait until `gh api repos/fintermobilityas/mongo/pulls/<n> -q .head.sha` shows the new head, then add the `claude-review` label (`gh pr edit <n> --add-label claude-review`). That runs the next round, up to round 5, and the job removes the label when it finishes. Evidence-only corrections may be reviewed again on the same head.
-- At most five completed rounds are allowed. Merge requires the latest successful current-head summary to report `findings=0`, no unresolved feedback, green CI and the required merge authorization. If round 5 still reports findings, report the blocker; do not request round 6 or merge on green CI alone.
-- `.github/review-instructions.md` sets what the review reports. Put review rules there, not in a reviewer-specific file.
+Follow the shared [Self-review and PR review](https://github.com/fintermobilityas/company/blob/main/AGENTS.md#self-review-and-pr-review) rules and the [PR review gate](https://github.com/fintermobilityas/company/blob/main/docs/pull-requests.md#pr-review-gate). `.github/workflows/claude-review.yml` runs the review and `.github/review-instructions.md` sets what it reports; put review rules there, not in a reviewer-specific file. Put repository instructions in this file.
 
 ## PR Review, Monitoring & Merge
 
@@ -191,13 +191,17 @@ green"), run this loop in the PR's worktree:
    rely on `.../pulls/<n>/reviews` alone, it only lists review events. Verify
    each new comment against the code; if valid, fix, push, reply to the thread
    with the commit hash, then resolve the thread with the `resolveReviewThread`
-   mutation. If invalid, reply with evidence and leave it open unless the user
-   pre-approved closing.
+   mutation, and request the next shared review round per
+   [Self-review and PR review](#self-review-and-pr-review). If invalid, reply
+   with evidence and leave it open unless the user pre-approved closing.
 3. **Polling**: check CI and threads together every ~30 s in one loop with an
    explicit timeout (~60 min budget). A push resets CI; re-evaluate from the
    new head commit.
-4. **Merge gate**: only when the head commit is CI-green, has zero unresolved
-   threads, and `mergeStateStatus` is CLEAN, run `gh pr merge <n> --squash`
+4. **Merge gate**: only when the head commit is CI-green, has a successful
+   current-head shared review summary reporting `findings=0`, has zero
+   unresolved threads, and `mergeStateStatus` is CLEAN, run
+   `gh pr merge <n> --squash`, clean up the task worktree and local branch per
+   [Task cleanup](https://github.com/fintermobilityas/company/blob/main/AGENTS.md#task-cleanup),
    and report the merge commit.
 
 ## Pre-flight checks
