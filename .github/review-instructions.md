@@ -12,7 +12,7 @@ Do not report style, naming, formatting, comment wording, or a choice between tw
 ## What to check in this repository
 
 - **Version parity.** The `publish.ps1` parameter defaults and the `ARG MONGO_VERSION`, `ARG MONGO_MAJOR` and `ARG MONGOSH_CHANNEL` defaults in `image/Dockerfile` are the same values.
-- **Apt channels.** A GA version installed from its `<major.minor>` channel, and a `development` build that uses the suffixed `X.Y.Z~latest` version and names the person's approval in the pull request.
+- **Apt channels.** A GA version installed from its `<major.minor>` channel, and a `development` build that uses a suffixed version (`X.Y.Z~latest` or `X.Y.Z~<githash>`) and names the person's approval in the pull request.
 - **Signing keys.** A new major line adds its release key download and fingerprint to the key block of `image/Dockerfile`. Never disable apt signature checks.
 - **Publish workflow.** "Publish image" never overwrites a published tag, never creates or relinks the package, never changes its visibility, and tags only a digest that passed the package, `mongod --version` and provenance checks. Pull requests get a dry run that pushes nothing.
 - **Pull request scope.** Changes go to `main` only. No upstream `docker-library/mongo` files, templates or other version folders come back.
