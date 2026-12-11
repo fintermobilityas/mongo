@@ -1,6 +1,6 @@
 param (
-    [string]$MongoVersion = "9.0.8",
-    [string]$MongoPackageVersion = "9.0.8",
+    [string]$MongoVersion = "9.0.9",
+    [string]$MongoPackageVersion = "9.0.9",
     [string]$MongoAptChannel = "9.0",
     [string]$MongoMongoshChannel = "9.0"
 )
